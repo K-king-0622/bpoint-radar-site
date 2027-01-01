@@ -227,7 +227,7 @@ function busy(){
  if(state.busy&&day==='latest'&&!data)$('sub').textContent=(state.progress||'更新中')+'…'+(data?'　正在显示 '+data.day+' 的结果':'')
 }
 async function get(url,post=false){
- const res=await fetch(url,{method:post?'POST':'GET',cache:'no-store',headers:snapshotMode?{}:{'X-BPoint':'1'},signal:AbortSignal.timeout(13000)})
+ const res=await fetch(url,{method:post?'POST':'GET',cache:'no-store',headers:snapshotMode?{}:{'X-BPoint':'1'},signal:AbortSignal.timeout(snapshotMode?45000:13000)})
  if(!res.ok)throw Error('http')
  return res.json()
 }
@@ -256,21 +256,24 @@ async function readSnapshot(force=false,reset=false){
   if(firstLoad&&state.dates.includes(requested))day=requested
   firstLoad=false
   const version=String(manifest.lastOK||manifest.revision||manifest.now||'')
-  if(force||!data||version!==revision){
+  if(document.activeElement!==$('date')||force)dates()
+  if(force||!data||version!==revision||day!==data.snapshotKey){
     const file=day==='latest'?'latest':'closes/'+day
-    const result=await get('data/'+file+'.json?v='+encodeURIComponent(force?Date.now():version))
+    const result=await get('data/'+file+'.json?v='+encodeURIComponent(version))
     if(seq!==requestId)return
     if(!Array.isArray(result.rows)||(day!=='latest'&&result.day!==day))throw Error('snapshot')
     revision=version
-    data=result
+    data={...result,snapshotKey:day}
     if(reset){page=0;active=null}
     redraw(!reset)
     if(force&&!reset)toast('已读取快照 · '+screened().length+' 只 B 点股票入选')
   }
-  if(document.activeElement!==$('date')||force)dates()
   meta();busy()
  }catch{
-   if(seq===requestId)offline()
+   if(seq===requestId){
+     if(data){day=data.snapshotKey;rememberDay();$('date').value=day}
+     offline()
+   }
  }finally{
    if(seq===requestId&&day==='latest')monitor=setTimeout(()=>{if(!document.hidden&&$('auto').checked)readSnapshot()},60000)
  }
