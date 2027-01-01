@@ -146,3 +146,43 @@ dialog p{font-size:13px;color:var(--muted);margin-top:12px}pre{font:12px/1.6 Men
 @media(max-width:1280px){.scroll .kdcol{font-size:11.5px}}
 @media(max-width:605px){.scroll .kdcol{font-size:11px}}
 @media(max-width:395px){.scroll .kdcol{font-size:10px}.scroll td,.scroll th{padding-left:2px;padding-right:2px}}
+
+/* Keep the comparison next to the original signal values. */
+.sincecol{font-weight:600}
+.scroll th.sincecol{height:47px;line-height:1.35}
+#sinceDate{display:block;font-weight:400;font-size:11px;color:#637581}
+.sinceinfo{display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 9px;padding:7px 10px;font-size:12px;color:#53646e;background:#f6f8f9;border-radius:7px}
+.sinceinfo strong{font-size:14px;font-weight:650}
+.legend{flex-wrap:wrap;row-gap:5px}
+.list{container-type:inline-size}
+@container (max-width:890px){.optional2{display:none}}
+@container (max-width:810px){.trend{display:none}}
+@container (max-width:697px){.optional{display:none}.scroll .sincecol{padding-right:10px}}
+@container (max-width:620px){
+ .scroll td,.scroll th{padding-left:5px;padding-right:5px}
+ .scroll td,.scroll .stock{font-size:13px}
+ .scroll td:first-child,.scroll th:first-child{width:28px;padding-left:4px}
+ .scroll .star{width:22px}
+ .scroll .kdcol,.scroll th button{font-size:11px}
+ .scroll .ticker{letter-spacing:0}
+}
+@container (max-width:550px){
+ .scroll td,.scroll th{padding-left:3px;padding-right:3px}
+ .scroll td,.scroll .stock{font-size:12px}
+ .scroll th button{font-size:11px}
+ .scroll .sincecol{padding-right:7px}
+ .scroll .ticker,#sinceDate{font-size:10px}
+}
+@container (max-width:494px){
+ .scroll .breakcol{display:none}
+ .scroll .breaksmall{display:block;color:var(--muted);font-size:10px}
+ .scroll td,.scroll th{padding-left:2px;padding-right:2px}
+ .scroll .kdcol{padding-right:3px;font-size:10px}
+ .scroll td:first-child,.scroll th:first-child{width:24px;padding-left:2px}
+}
+@container (max-width:436px){
+ .scroll th.sincecol button{white-space:normal;max-width:55px;line-height:1.2;text-align:right}
+ .scroll .sincecol{padding-right:5px}
+ .scroll td{font-size:11px}
+ .scroll td:nth-child(2) .breaksmall{font-size:9px}
+}

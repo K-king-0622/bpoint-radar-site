@@ -48,6 +48,22 @@ function kdText(x,stacked=false){
  return `K ${fmt(k,digits)} ${sign} D ${fmt(d,digits)}`
 }
 const shortDate=day=>day.slice(5).replace('-','/')
+const asOfKind=()=>data.asOfLive?'盘中':'收盘'
+function sinceChange(x){
+ if(!x.confirmed||!data.asOfDay||data.asOfDay<data.day||
+    !Number.isFinite(x.price)||x.price<=0||!Number.isFinite(x.asOfPrice)||x.asOfPrice<=0)return null
+ return (x.asOfPrice/x.price-1)*100
+}
+function comparisonText(x){
+ if(!x.confirmed)return '待 B 点收盘确认'
+ if(sinceChange(x)===null)return data.asOfDay?data.asOfDay+' 暂无有效报价':'暂无最新收盘价'
+ const time=data.asOfLive&&data.asOfClock?' '+data.asOfClock:''
+ return `${data.day} 收盘 ${fmt(x.price)} → ${data.asOfDay}${time} ${asOfKind()} ${fmt(x.asOfPrice)}`
+}
+function sinceCell(x){
+ const pct=sinceChange(x)
+ return `<td class="sincecol ${color(pct)}" title="${esc(comparisonText(x))}">${pct===null?'—':signed(pct)}</td>`
+}
 const lastBreak=x=>x.breakDates?.at(-1)
 const breakText=x=>lastBreak(x)?shortDate(lastBreak(x)):x.breakWindow===10?'无':'—'
 function breakDetails(x){
@@ -130,6 +146,8 @@ function meta(){
   }
   warn(messages.filter(Boolean).join(' · '))
   $('pHead').textContent=closed?'收盘价':'最新价'
+  $('sinceDate').textContent=!closed?'待收盘':data.asOfDay?'至 '+shortDate(data.asOfDay)+(data.asOfLive?' 盘中':''):'暂无报价'
+  $('sinceDate').title=data.asOfDay&&closed?[data.asOfDay,data.asOfClock,asOfKind()].filter(Boolean).join(' '):''
 }
 function spark(arr){
  const a=arr.slice(-20),lo=Math.min(...a),hi=Math.max(...a)
@@ -148,7 +166,7 @@ function redraw(keep=false){
  const term=$('q').value.trim().replace(/\s/g,'').toLowerCase()
  filtered=screened().filter(x=>(mode==='all'||(mode==='sh')===(x.code[0]==='6'))&&(!favOnly||stars.has(x.code))&&
    (x.name+x.code).replace(/\s/g,'').toLowerCase().includes(term))
- const sortValue=x=>sort==='lastBreak'?lastBreak(x):x[sort]
+ const sortValue=x=>sort==='since'?sinceChange(x):sort==='lastBreak'?lastBreak(x):x[sort]
  filtered.sort((a,b)=>{
   const av=sortValue(a), bv=sortValue(b)
   if(av==null||bv==null)return Number(av==null)-Number(bv==null)||a.code.localeCompare(b.code)
@@ -166,6 +184,7 @@ function redraw(keep=false){
  <td title="${esc(x.capSource||"无总市值数据")}">${capText(x.cap)}</td><td>${wrmaText(x.wrma)}</td>
  <td class="kdcol" title="日线 SKDJ · ${kdText(x)}">${kdText(x,true)}</td>
  <td class="breakcol" title="${esc(breakDetails(x))}">${breakText(x)}</td>
+ ${sinceCell(x)}
  <td class="optional">${compact(x.amount)}</td><td class="optional2">${fixed(x.bp)}</td><td class="trend">${spark(x.prices)}</td></tr>`).join('')
  $('count').textContent=n+' 只';$('range').textContent=n?`${page*size+1}–${page*size+visible.length} / ${n} 只`:'0 只'
  $('page').textContent=`${pages?page+1:0} / ${pages}`
@@ -183,16 +202,26 @@ function detail(){
  const el=$('detail'),x=filtered.find(i=>i.code===active)
  if(!x){el.innerHTML='<div class="nodetail">选择股票查看信号详情</div>';return}
  const ticker=(x.code[0]==='6'?'sh':'sz')+x.code
+ const pct=sinceChange(x)
+ const points=x.dates.map((day,i)=>({day,price:x.prices[i],bp:x.bs[i],width:x.ws[i],md:x.mac[i],
+   broken:x.breakDates?.includes(day)})).concat(x.follow||[])
+ const end=points.at(-1).day
+ const live=!x.confirmed||(data.asOfLive&&end===data.asOfDay)
+ const chartLabel=end===data.day?'近 '+points.length+' 日':'B '+shortDate(data.day)+' → '+shortDate(end)
  el.innerHTML=`<div class="stockhead"><h2>${esc(x.name)}</h2><span class="stockid">${x.code}</span>
  <div class="space"></div><span class="btag"><b>B</b> ${x.confirmed?'收盘确认':'盘中信号'}</span></div>
  <div class="quotation"><strong class="${color(x.change)}">${fmt(x.price)}</strong><span class="${color(x.change)}">${signed(x.change)}</span><small>成交额 ${compact(x.amount)}</small></div>
+ ${x.confirmed&&data.asOfDay>data.day?`<div class="sinceinfo" title="${esc(comparisonText(x))}">
+   <span>${shortDate(data.day)} 收盘 ${fmt(x.price)} → ${shortDate(data.asOfDay)} ${asOfKind()} ${pct===null?'—':fmt(x.asOfPrice)}</span>
+   <strong class="${color(pct)}">${pct===null?'暂无报价':signed(pct)}</strong></div>`:''}
  <div class="facts"><div>总市值<strong>${capText(x.cap)}</strong></div><div>B 点 WRMA<strong>${wrmaText(x.wrma)}</strong></div></div>
  <div class="kdinfo">日线 SKDJ <strong>${kdText(x)}</strong></div>
  <div class="breakinfo">${esc(breakDetails(x))}</div>
  <div class="factnote">${x.isST?"主板 ST":"主板非 ST"} · 总市值${x.capSource==="已披露总股本估算"?"按已披露总股本估算":x.capSource?"来自"+esc(x.capSource):"暂无数据"}</div>
  <div class="split"></div>
- <div class="legend"><span><i style="background:#df4839"></i>BOLLB</span><span><i style="background:#8b67cc"></i>WIDTH</span><div class="space"></div>近 ${x.bs.length} 日</div>
+ <div class="legend"><span><i style="background:#df4839"></i>BOLLB</span><span><i style="background:#8b67cc"></i>WIDTH</span><div class="space"></div>${chartLabel}${live?' 盘中':''}</div>
  <div class="chart" id="chart"></div>
+ ${x.confirmed&&end<data.asOfDay?`<div class="factnote">日线数据仅至 ${end}，缺失时段未补画。</div>`:''}
  <div class="split"></div>
  <h3>信号核对</h3>
  <div class="checks">
@@ -206,29 +235,36 @@ function detail(){
  <div class="out"><span>${esc(x.source)} · ${x.time}</span><a href="https://quote.eastmoney.com/${ticker}.html" target="_blank" rel="noopener noreferrer">东方财富行情 ${icon('open',13)}</a></div>
  <button class="back" id="back" style="display:none;margin-top:16px">↑ 返回股票列表</button>`
  $('back').onclick=()=>document.querySelector('.list').scrollIntoView({block:'start'})
- chart(x)
+ chart(points,x.dates.length-1,live)
 }
-function chart(x){
+function chart(points,signalIndex,live){
  const box=$('chart'), w=Math.max(235,box.clientWidth),h=174, l=38,r=w-14,b=146,t=21
- const all=x.bs.concat(x.ws).filter(a=>a!==null),hi=Math.max(...all),low=Math.min(0,...all),n=x.bs.length
+ const bs=points.map(p=>p.bp),ws=points.map(p=>p.width),n=points.length
+ const all=bs.concat(ws).filter(Number.isFinite),hi=Math.max(...all),low=Math.min(0,...all)
  const step=(r-l)/Math.max(1,n-1),px=i=>l+i*step,py=v=>b-(b-t)*(v-low)/(hi-low||1)
  const line=(arr,c)=>`<path fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="${arr.map((v,i)=>v===null?'':(i&&arr[i-1]!==null?'L':'M')+px(i)+' '+py(v)).join(' ')}"/>`
  const grid=[low,(low+hi)/2,hi].map(v=>`<line class="guide" x1="${l}" x2="${r}" y1="${py(v)}" y2="${py(v)}"/><text x="0" y="${py(v)+3}">${fmt(v)}</text>`).join('')
- const markY=py(x.bs[n-1])
- const marks=x.bs.map((v,i)=>v!=null&&x.breakDates?.includes(x.dates[i])?
-  `<circle cx="${px(i)}" cy="${py(v)}" r="3.4" fill="#df4839" stroke="white" stroke-width="1.2"><title>${x.dates[i]} 破点</title></circle>`:'').join('')
- box.innerHTML=`<svg height="${h}" role="img" aria-label="BOLLB 与 WIDTH 最近 ${n} 个交易日走势">
- ${grid}${line(x.ws,'#8b67cc')}${line(x.bs,'#df4839')}${marks}
- <circle cx="${r}" cy="${markY}" r="3.2" fill="#df4839" stroke="white" stroke-width="1"/>
- <rect x="${r-8}" y="${markY-21}" width="16" height="15" rx="4" fill="#df4839"/>
- <text x="${r}" y="${markY-10}" text-anchor="middle" style="fill:white;font-weight:600">B</text>
- ${[0,Math.floor((n-1)/2),n-1].map((i,k)=>`<text y="166" x="${px(i)}" text-anchor="${['start','middle','end'][k]}">${x.dates[i].slice(5).replace('-','/')}</text>`).join('')}
+ const markX=px(signalIndex),markY=py(bs[signalIndex]),extended=signalIndex<n-1
+ const badgeY=extended?1:markY-21
+ const marks=points.map((p,i)=>p.bp!=null&&p.broken?
+  `<circle cx="${px(i)}" cy="${py(p.bp)}" r="3.4" fill="#df4839" stroke="white" stroke-width="1.2"><title>${p.day} 破点</title></circle>`:'').join('')
+ const end=points.at(-1)
+ box.innerHTML=`<svg height="${h}" role="img" aria-label="BOLLB 与 WIDTH 走势，B 点 ${points[signalIndex].day}，截至 ${end.day}${live?' 盘中':''}">
+ ${extended?`<rect x="${markX}" y="${t}" width="${r-markX}" height="${b-t}" fill="#f6f8fa"/>
+ <path d="M${markX} ${t}V${b}" stroke="#bac8d0" stroke-dasharray="3 3"/>`:''}
+ ${grid}${line(ws,'#8b67cc')}${line(bs,'#df4839')}${marks}
+ ${extended?[[end.bp,'#df4839'],[end.width,'#8b67cc']].map(([v,c])=>v==null?'':`<circle cx="${r}" cy="${py(v)}" r="2.6" stroke="${c}" fill="${live?'white':c}" />`).join(''):''}
+ <circle cx="${markX}" cy="${markY}" r="3.2" fill="#df4839" stroke="white" stroke-width="1"><title>${points[signalIndex].day} B 点</title></circle>
+ <rect x="${markX-8}" y="${badgeY}" width="16" height="15" rx="4" fill="#df4839"/>
+ <text x="${markX}" y="${badgeY+11}" text-anchor="middle" style="fill:white;font-weight:600">B</text>
+ ${(n>2?[0,Math.floor((n-1)/2),n-1]:[0,n-1]).map(i=>`<text y="166" x="${px(i)}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${shortDate(points[i].day)}</text>`).join('')}
  <line id="hair" visibility="hidden" y1="10" y2="146" stroke="#8d9ba5" stroke-dasharray="3 3"/></svg>
  <div id="tip" class="charttip" hidden></div>`
  box.onpointermove=e=>{
   const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-box.getBoundingClientRect().left-l)/step)))
   const el=$('tip');el.hidden=false;el.style.left=(px(i)>w/2?4:w-143)+'px'
-  el.innerHTML=`${x.dates[i]}${x.breakDates?.includes(x.dates[i])?" · 破":""}<br>价格　${fmt(x.prices[i])}<br>BOLLB　${x.bs[i]===null?'—':fixed(x.bs[i])}<br>WIDTH　${fixed(x.ws[i])}<br>MACD　${fixed(x.mac[i])}`
+  const p=points[i]
+  el.innerHTML=`${p.day}${i===signalIndex?' · B 点':p.broken?' · 破':''}${live&&i===n-1?' · 盘中':''}<br>价格　${fmt(p.price)}<br>BOLLB　${p.bp===null?'—':fixed(p.bp)}<br>WIDTH　${fixed(p.width)}<br>MACD　${fixed(p.md)}`
   $('hair').setAttribute('x1',px(i));$('hair').setAttribute('x2',px(i));$('hair').setAttribute('visibility','visible')
  }
  box.onpointerleave=()=>{$('tip').hidden=true;$('hair').setAttribute('visibility','hidden')}
@@ -288,7 +324,7 @@ async function readSnapshot(force=false,reset=false){
      offline()
    }
  }finally{
-   if(seq===requestId&&day==='latest')monitor=setTimeout(()=>{if(!document.hidden&&$('auto').checked)readSnapshot()},60000)
+   if(seq===requestId)monitor=setTimeout(()=>{if(!document.hidden&&$('auto').checked)readSnapshot()},60000)
  }
 }
 async function reload(reset=false){
@@ -297,7 +333,7 @@ async function reload(reset=false){
    const result=await get('/api/board?day='+day)
    if(seq!==requestId)return
    if(!result.rows){warn(state.error||'正在准备首份行情，完成后自动显示。');return}
-   data=result
+   data=result;revision=state.revision
    if(reset){page=0;active=null}
    meta();redraw(!reset);busy()
  }catch{offline()}
@@ -310,8 +346,8 @@ async function check(){
    if(firstLoad&&requested&&state.dates.includes(requested))day=requested
    const initial=firstLoad;firstLoad=false
    if(document.activeElement!==$('date'))dates()
-   if(!data||(day==='latest'&&revision!==state.revision)){
-      revision=state.revision;await reload()
+   if(!data||revision!==state.revision){
+      await reload()
    }else if(data)meta()
    busy()
    if(initial&&day==='latest'&&!state.busy&&!state.error&&(!state.lastOK||Date.parse(state.now)-Date.parse(state.lastOK)>30000))return update()
@@ -319,10 +355,11 @@ async function check(){
    clearTimeout(monitor);monitor=setTimeout(check,state.busy?1200:12000)
  }catch{offline();clearTimeout(monitor);monitor=setTimeout(check,10000)}
 }
-async function update(){
+async function update(keepDay=false){
  if(state.busy)return
- const switched=day!=='latest'
- day='latest';$('date').value=day;lastRefresh=Date.now()
+ const switched=!keepDay&&day!=='latest'
+ if(switched)day='latest'
+ $('date').value=day;lastRefresh=Date.now()
  if(switched){rememberDay();$('q').value=''}
  if(snapshotMode)return readSnapshot(true,switched)
  if(switched)await reload(true)
@@ -337,9 +374,12 @@ async function copy(text){
  catch{window.prompt('请复制以下内容',text)}
 }
 function download(){
- const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数','日线SKDJ_K','日线SKDJ_D','日线K大于D']
+ const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数','日线SKDJ_K','日线SKDJ_D','日线K大于D',
+  '截至日期','截至状态','截至时间','截至价格','入选后涨跌幅%']
  const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"'
- const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow,x.skdjK,x.skdjD,hasKD(x)?(x.skdjK>x.skdjD?'是':'否'):''])
+ const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow,x.skdjK,x.skdjD,hasKD(x)?(x.skdjK>x.skdjD?'是':'否'):'',
+  x.confirmed?data.asOfDay:'',x.confirmed&&data.asOfDay?asOfKind():'',x.confirmed?data.asOfClock:'',
+  x.asOfPrice,sinceChange(x)?.toFixed(2)])
  const text=[keys,...entries].map(row=>row.map(cell).join(',')).join('\r\n')
  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a');a.download='主板B点_'+data.day+(data.confirmed?'_收盘':'_盘中')+'.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
@@ -362,7 +402,7 @@ AND CROSS(BP,BW) AND MD1>=REF(MD1,1);`
 $('rule').onclick=()=>$('modal').showModal()
 $('close').onclick=()=>$('modal').close()
 $('copyFormula').onclick=async()=>{await copy($('formula').textContent);$('modal').close()}
-$('refresh').onclick=update
+$('refresh').onclick=()=>update()
 $('date').onchange=e=>{
  day=e.target.value;rememberDay();$('q').value=''
  if(snapshotMode)return readSnapshot(true,true)
@@ -395,11 +435,11 @@ if(snapshotMode){
  for(const id of ['auto','autotop']){
    const field=$(id),sync=field.onchange
    field.parentElement.lastChild.textContent='每分钟检查新快照'
-   field.onchange=()=>{sync();if(field.checked&&day==='latest')readSnapshot()}
+   field.onchange=()=>{sync();if(field.checked)readSnapshot()}
  }
  $('sub').textContent='正在读取已同步的行情快照…'
  $('date').options[0].textContent='最新快照'
  busy()
-}else setInterval(()=>{if($('auto').checked&&day==='latest'&&state.active&&!state.busy&&Date.now()-lastRefresh>=30000)update()},1000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!snapshotMode||($('auto').checked&&day==='latest')))check()})
+}else setInterval(()=>{if(!document.hidden&&$('auto').checked&&state.active&&!state.busy&&Date.now()-lastRefresh>=30000)update(true)},1000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!snapshotMode||$('auto').checked))check()})
 lastRefresh=Date.now();check()
