@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>B 点雷达 · 主板收盘选股</title>
-<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css?v=e06196051595"><script src="./app.js?v=742d4e143435" defer></script>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css?v=de05787f6be1"><script src="./app.js?v=0906225f1536" defer></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -27,6 +27,7 @@
    <label><input id="capRange" type="checkbox" checked>20 亿 &lt; 总市值 &lt; 200 亿</label>
    <label><input id="lowWrma" type="checkbox" checked>B 点 WRMA &lt; 0.8</label>
    <label title="含 B 点当天，最近 10 根日线中至少一次下轨乖离小于 0"><input id="recentBreak" type="checkbox" checked>近 10 个交易日有破点</label>
+   <label title="B 点当日日线 SKDJ（9，3）的 K 严格大于 D"><input id="dailyKD" type="checkbox" checked>日线 SKDJ K &gt; D</label>
   </div>
   <div class="screenInfo"><span id="before"></span><button class="link" id="clearScreen">清空筛选</button></div>
  </section>
@@ -53,6 +54,7 @@
     <th><button data-key="change">涨跌幅</button></th>
     <th><button data-key="cap">总市值</button></th>
     <th><button data-key="wrma">WRMA</button></th>
+    <th class="kdcol" title="日线 SKDJ（9，3），上行为 K，下行为 D">日 SKDJ</th>
     <th class="breakcol"><button data-key="lastBreak" title="近 10 个交易日内最后一次破点">最近破点</button></th>
     <th class="optional"><button data-key="amount">成交额</button></th>
     <th class="optional2"><button data-key="bp">BOLLB</button></th>
@@ -73,6 +75,7 @@
 <p>勾选条件需同时满足。取消「主板非 ST」可查看主板 ST 和 *ST。总市值必须大于 20 亿且小于 200 亿，优先使用当日行情，历史回看可用交易日前已披露总股本乘当日价格估算。</p>
 <p>B 点当天 WRMA 必须小于 0.8。WR 取 0 到 1，以最近 14 个交易日的最高价减收盘价，除以同期最高价与最低价之差。WRMA 是截至 B 点当天的 3 个 WR 的平均值。</p>
 <p>「近 10 个交易日有破点」检查 B 点当天及此前 9 根有效日线。逐日计算下轨 = 20 日均价 − 2 × 20 日样本标准差。至少一天的下轨乖离（收盘价 − 下轨）÷ 下轨 × 100 小于 0 即入选。等于下轨或只有最低价跌破均不算。下轨为零时当天不参与判断。</p>
+<p>「日线 SKDJ K &gt; D」取 B 点当天的日线 SKDJ（9，3）。9 日 RSV 连续两次取 3 日 EMA 得到 K，D 为 K 的 3 日简单均值。只要当天 K 严格大于 D 即符合，前一天也可以是 K &gt; D。</p>
 <p>比较使用显示前的数值。缺失数据用「—」表示，开启相应条件时排除。复制上方公式仅包含原始 B 点条件。</p>
 <p>盘中用最新价试算，信号可能消失。15:00 后仅接收带收盘时间戳的报价。非交易日显示最近交易日，断网时保留上次成功结果。</p>
 <p>按 20 日样本标准差计算。历史使用前复权日线，必要时拼接本地复权日线和近期收盘价。数据源、复权和小数精度可能导致结果与交易软件略有差异。日期菜单只列出已保存的收盘记录。</p>

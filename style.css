@@ -112,27 +112,37 @@ dialog p{font-size:13px;color:var(--muted);margin-top:12px}pre{font:12px/1.6 Men
 @media(max-width:1460px){.optional2{display:none}}
 @media(max-width:1280px){.trend{display:none}.scroll th:last-of-type,.scroll td:last-of-type{padding-right:12px}.scroll td,.scroll th{padding-right:8px;padding-left:8px}.scroll td:first-child,.scroll th:first-child{padding-right:0;width:35px}.scroll td:nth-child(2),.scroll th:nth-child(2){padding-left:2px}}
 @media(min-width:811px) and (max-width:1100px){.optional{display:none}.scroll td,.scroll th{padding-right:6px;padding-left:6px}.scroll td,.scroll .stock{font-size:13px}.scroll .breakcol{padding-right:12px}}
-@media(max-width:1010px){.screen{display:grid;grid-template-columns:1fr auto;gap:5px}.screenInfo{grid-area:1/2}.options{grid-column:1/-1}.options label{padding:7px 10px}}
-@media(max-width:810px){.scroll td:nth-child(7),.scroll th:nth-child(7){padding-right:15px}}
+@media(max-width:1190px){.screen{display:grid;grid-template-columns:1fr auto;gap:5px}.screenInfo{grid-area:1/2}.options{grid-column:1/-1}.options label{padding:7px 10px}}
+@media(max-width:810px){.scroll .breakcol{padding-right:12px}}
 @media(max-width:605px){.optional{display:none}.screen{margin-bottom:13px}.screen h2{font-size:13px}.options{gap:7px}.options label{font-size:12px;gap:6px;padding:7px 9px}.options input{width:14px;height:14px}.scroll td,.scroll th{padding:0 4px}.scroll td:first-child,.scroll th:first-child{width:28px}.scroll .breakcol{padding-right:9px}.scroll td{font-size:12px}.scroll th button{font-size:11px}}
 @media(max-width:500px){.scroll td:nth-child(2){max-width:86px}.stock{max-width:83px;overflow:hidden;text-overflow:ellipsis}.scroll td:nth-child(5){font-size:11px}}
 @media(max-width:395px){.scroll td,.scroll th{padding:0 3px}.stock{max-width:66px}.scroll td{font-size:11px}.scroll td:first-child,.scroll th:first-child{padding-left:2px;width:25px}.scroll td:nth-child(6),.scroll th:nth-child(6){padding-right:5px}}
 
 .breaksmall{display:none}
 .breakinfo{font-size:12px;color:var(--fg);margin:4px 0 7px;line-height:1.6}
-@media(max-width:675px){
+@media(max-width:790px){
  .options{display:grid;grid-template-columns:1fr 1.15fr;gap:7px}
  .options label{justify-content:center}
+ .options label:last-child{grid-column:1/-1}
  .optional{display:none}
 }
-@media(min-width:811px) and (max-width:925px),(max-width:469px){
+@media(min-width:811px) and (max-width:945px),(max-width:525px){
  .breakcol{display:none}
  .breaksmall{display:block;color:var(--muted);font-size:10px}
  .scroll td{height:65px}
- .scroll td:nth-child(6),.scroll th:nth-child(6){padding-right:8px}
+ .scroll .kdcol{padding-right:8px}
 }
 @media(max-width:390px){
  .options label{font-size:11px;padding:7px 2px;gap:4px}
  .options input{width:13px;height:13px}
  .breaksmall{font-size:9px}
 }
+
+.kdcol{font-size:12px;line-height:1.55}
+.kdcol span{display:block}
+.kdcol span+span{color:#62727d}
+.kdinfo{font-size:12px;color:var(--muted);margin:4px 0 6px}
+.kdinfo strong{color:var(--ink);font-size:14px;font-weight:600;margin-left:5px}
+@media(max-width:1280px){.scroll .kdcol{font-size:11.5px}}
+@media(max-width:605px){.scroll .kdcol{font-size:11px}}
+@media(max-width:395px){.scroll .kdcol{font-size:10px}.scroll td,.scroll th{padding-left:2px;padding-right:2px}}

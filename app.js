@@ -36,7 +36,17 @@ let revision=-1,requestId=0,toastid,monitor,lastRefresh=0
 const requested=new URLSearchParams(location.search).get('day')
 let firstLoad=true
 const stars=new Set(safeGet('bpoints-favorites',[]))
-const options=['nonST','capRange','lowWrma','recentBreak']
+const options=['nonST','capRange','lowWrma','recentBreak','dailyKD']
+const hasKD=x=>Number.isFinite(x.skdjK)&&Number.isFinite(x.skdjD)
+function kdText(x,stacked=false){
+ if(!hasKD(x))return '—'
+ const k=x.skdjK,d=x.skdjD
+ let digits=2
+ while(digits<6&&k!==d&&fmt(k,digits)===fmt(d,digits))digits++
+ const sign=k>d?'&gt;':k<d?'&lt;':'='
+ if(stacked)return `<span>K ${fmt(k,digits)}</span><span>D ${fmt(d,digits)}</span>`
+ return `K ${fmt(k,digits)} ${sign} D ${fmt(d,digits)}`
+}
 const shortDate=day=>day.slice(5).replace('-','/')
 const lastBreak=x=>x.breakDates?.at(-1)
 const breakText=x=>lastBreak(x)?shortDate(lastBreak(x)):x.breakWindow===10?'无':'—'
@@ -48,10 +58,11 @@ function breakDetails(x){
 const savedFilters=safeGet('bpoint-filters',{})
 for(const id of options)$(id).checked=savedFilters[id]!==false
 function screened(){
- const nonST=$('nonST').checked,cap=$('capRange').checked,wr=$('lowWrma').checked,br=$('recentBreak').checked
+ const nonST=$('nonST').checked,cap=$('capRange').checked,wr=$('lowWrma').checked,br=$('recentBreak').checked,kd=$('dailyKD').checked
  return data.rows.filter(x=>(!nonST||x.isST===false)&&
   (!cap||(Number.isFinite(x.cap)&&x.cap>20&&x.cap<200))&&
-  (!wr||(Number.isFinite(x.wrma)&&x.wrma<.8))&&(!br||x.breakDates?.length>0))
+  (!wr||(Number.isFinite(x.wrma)&&x.wrma<.8))&&(!br||x.breakDates?.length>0)&&
+  (!kd||(hasKD(x)&&x.skdjK>x.skdjD)))
 }
 function applyFilters(){
  safeSet('bpoint-filters',Object.fromEntries(options.map(id=>[id,$(id).checked])))
@@ -75,7 +86,7 @@ function meta(){
   $('before').textContent='筛选前 '+val(data.rows.length)+' 只'
   const missing=data.rows.filter(x=>($('nonST').checked&&typeof x.isST!=='boolean')||
      ($('capRange').checked&&!Number.isFinite(x.cap))||($('lowWrma').checked&&!Number.isFinite(x.wrma))||
-     ($('recentBreak').checked&&!lastBreak(x)&&x.breakWindow!==10)).length
+     ($('recentBreak').checked&&!lastBreak(x)&&x.breakWindow!==10)||($('dailyKD').checked&&!hasKD(x))).length
   const estimated=r.filter(x=>x.capSource==='已披露总股本估算').length
   const notices=[]
   if(missing)notices.push(missing+' 只 B 点股票缺少已选条件的数据，暂未纳入')
@@ -153,6 +164,7 @@ function redraw(keep=false){
  <div class="breaksmall">最近破点 ${breakText(x)}</div></td>
  <td>${fmt(x.price)}</td><td class="${color(x.change)}">${signed(x.change)}</td>
  <td title="${esc(x.capSource||"无总市值数据")}">${capText(x.cap)}</td><td>${wrmaText(x.wrma)}</td>
+ <td class="kdcol" title="日线 SKDJ · ${kdText(x)}">${kdText(x,true)}</td>
  <td class="breakcol" title="${esc(breakDetails(x))}">${breakText(x)}</td>
  <td class="optional">${compact(x.amount)}</td><td class="optional2">${fixed(x.bp)}</td><td class="trend">${spark(x.prices)}</td></tr>`).join('')
  $('count').textContent=n+' 只';$('range').textContent=n?`${page*size+1}–${page*size+visible.length} / ${n} 只`:'0 只'
@@ -175,6 +187,7 @@ function detail(){
  <div class="space"></div><span class="btag"><b>B</b> ${x.confirmed?'收盘确认':'盘中信号'}</span></div>
  <div class="quotation"><strong class="${color(x.change)}">${fmt(x.price)}</strong><span class="${color(x.change)}">${signed(x.change)}</span><small>成交额 ${compact(x.amount)}</small></div>
  <div class="facts"><div>总市值<strong>${capText(x.cap)}</strong></div><div>B 点 WRMA<strong>${wrmaText(x.wrma)}</strong></div></div>
+ <div class="kdinfo">日线 SKDJ <strong>${kdText(x)}</strong></div>
  <div class="breakinfo">${esc(breakDetails(x))}</div>
  <div class="factnote">${x.isST?"主板 ST":"主板非 ST"} · 总市值${x.capSource==="已披露总股本估算"?"按已披露总股本估算":x.capSource?"来自"+esc(x.capSource):"暂无数据"}</div>
  <div class="split"></div>
@@ -324,9 +337,9 @@ async function copy(text){
  catch{window.prompt('请复制以下内容',text)}
 }
 function download(){
- const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数']
+ const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数','日线SKDJ_K','日线SKDJ_D','日线K大于D']
  const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"'
- const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow])
+ const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow,x.skdjK,x.skdjD,hasKD(x)?(x.skdjK>x.skdjD?'是':'否'):''])
  const text=[keys,...entries].map(row=>row.map(cell).join(',')).join('\r\n')
  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a');a.download='主板B点_'+data.day+(data.confirmed?'_收盘':'_盘中')+'.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
