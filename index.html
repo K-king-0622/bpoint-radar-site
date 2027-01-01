@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-static="true">
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B 点雷达 · 主板收盘选股</title>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css?v=e06196051595"><script src="./app.js?v=14c867326888" defer></script>
+</head>
+<body>
+<header><div class="wrap top">
+ <div class="brand"><img src="./logo.svg" width="32" height="32" alt="">B 点雷达</div>
+ <nav><button id="signals" class="active">信号看板</button><button id="favs">我的关注 <small id="favNum">0</small></button></nav>
+ <div class="space"></div><button id="rule" class="link" data-icon="book">选股公式</button>
+</div></header>
+<main class="wrap">
+ <section class="intro">
+  <div><div class="headline"><h1 id="title">主板 B 点</h1><span class="status" id="badge">正在读取</span></div>
+    <div id="sub" class="muted" aria-live="polite">正在获取沪深主板日线…</div></div>
+  <div class="tools"><label class="toggle topauto"><input type="checkbox" id="autotop" checked><span></span>盘中 30 秒刷新</label><label class="selectbox"><span id="dateIcon"></span><select aria-label="查看交易日" id="date"><option value="latest">最新行情</option></select></label>
+    <button id="refresh" class="filled" data-icon="refresh">刷新行情</button></div>
+ </section>
+ <div id="alert" role="status" hidden></div>
+ <section class="screen" aria-label="B 点筛选条件">
+  <h2><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8Z"/></svg>筛选条件</h2>
+  <div class="options">
+   <label><input id="nonST" type="checkbox" checked>主板非 ST</label>
+   <label><input id="capRange" type="checkbox" checked>20 亿 &lt; 总市值 &lt; 200 亿</label>
+   <label><input id="lowWrma" type="checkbox" checked>B 点 WRMA &lt; 0.8</label>
+   <label title="含 B 点当天，最近 10 根日线中至少一次下轨乖离小于 0"><input id="recentBreak" type="checkbox" checked>近 10 个交易日有破点</label>
+  </div>
+  <div class="screenInfo"><span id="before"></span><button class="link" id="clearScreen">清空筛选</button></div>
+ </section>
+ <div id="incomplete" role="status" hidden></div>
+ <section class="metrics" aria-label="当日信号概览">
+  <div><div class="label">入选 B 点</div><strong id="hits" aria-live="polite">—</strong><small>只</small><div id="hitFoot"></div></div>
+  <div><div class="label">占扫描股票比例</div><strong id="ratio">—</strong><small>%</small><div id="pool">沪深主板</div></div>
+  <div><div class="label">入选股平均涨跌幅</div><strong id="avg">—</strong><div id="upDown"></div></div>
+  <div><div class="label">MACD 红柱</div><strong id="reds">—</strong><small>只</small><div class="mixbar" aria-hidden="true"><i></i></div><div id="mdFoot"></div></div>
+ </section>
+ <div class="grid">
+  <section class="card list">
+   <div class="listtitle"><h2 id="listHead">信号列表</h2><span id="count"></span><div class="space"></div>
+     <button class="link action" id="copy" data-icon="copy">复制代码</button><button class="link action" id="export" data-icon="download">导出 CSV</button>
+   </div>
+   <div class="filterrow">
+    <div id="boards"><button data-tab="all" class="on">全部</button><button data-tab="sh">沪市</button><button data-tab="sz">深市</button></div>
+    <label class="search"><i id="glass"></i><input type="search" aria-label="搜索股票" placeholder="搜索名称或代码" id="q"></label>
+   </div>
+   <div class="scroll"><table>
+    <thead><tr><th class="starcol"><span class="sr">关注</span></th>
+    <th><button data-key="code">股票</button></th>
+    <th><button data-key="price" id="pHead">收盘价</button></th>
+    <th><button data-key="change">涨跌幅</button></th>
+    <th><button data-key="cap">总市值</button></th>
+    <th><button data-key="wrma">WRMA</button></th>
+    <th class="breakcol"><button data-key="lastBreak" title="近 10 个交易日内最后一次破点">最近破点</button></th>
+    <th class="optional"><button data-key="amount">成交额</button></th>
+    <th class="optional2"><button data-key="bp">BOLLB</button></th>
+    <th class="trend">近 20 日</th></tr></thead><tbody id="rows"></tbody>
+   </table></div>
+   <div id="empty" hidden>暂无符合条件的股票</div>
+   <div id="pages"><span id="range"></span><div class="space"></div><button aria-label="上一页" id="prev"></button><span id="page"></span><button aria-label="下一页" id="next"></button></div>
+  </section>
+  <aside class="card detail" id="detail"></aside>
+ </div>
+ <footer><div><span id="source"></span><span id="last"></span></div>
+ <label class="toggle"><input type="checkbox" id="auto" checked><span></span>交易时段每 30 秒刷新</label></footer>
+</main>
+<dialog id="modal"><div class="modalhead"><h2>选股公式</h2><button aria-label="关闭" id="close"></button></div>
+<p>沪深主板 · 日线</p><p>前一交易日 BOLLB 不高于 WIDTH，本日上穿，且 MACD 柱值不低于前一日。绿柱缩短也符合条件。</p>
+<pre id="formula"></pre><button class="filled" id="copyFormula" data-icon="copy">复制 B 点公式</button>
+<h3>网页附加筛选</h3>
+<p>勾选条件需同时满足。取消「主板非 ST」可查看主板 ST 和 *ST。总市值必须大于 20 亿且小于 200 亿，优先使用当日行情，历史回看可用交易日前已披露总股本乘当日价格估算。</p>
+<p>B 点当天 WRMA 必须小于 0.8。WR 取 0 到 1，以最近 14 个交易日的最高价减收盘价，除以同期最高价与最低价之差。WRMA 是截至 B 点当天的 3 个 WR 的平均值。</p>
+<p>「近 10 个交易日有破点」检查 B 点当天及此前 9 根有效日线。逐日计算下轨 = 20 日均价 − 2 × 20 日样本标准差。至少一天的下轨乖离（收盘价 − 下轨）÷ 下轨 × 100 小于 0 即入选。等于下轨或只有最低价跌破均不算。下轨为零时当天不参与判断。</p>
+<p>比较使用显示前的数值。缺失数据用「—」表示，开启相应条件时排除。复制上方公式仅包含原始 B 点条件。</p>
+<p>盘中用最新价试算，信号可能消失。15:00 后仅接收带收盘时间戳的报价。非交易日显示最近交易日，断网时保留上次成功结果。</p>
+<p>按 20 日样本标准差计算。历史使用前复权日线，必要时拼接本地复权日线和近期收盘价。数据源、复权和小数精度可能导致结果与交易软件略有差异。日期菜单只列出已保存的收盘记录。</p>
+<p id="snapshotNote" hidden>网页版展示已同步的行情快照。刷新只检查是否有新快照，数据可能滞后。关注列表和筛选偏好保存在当前浏览器中。</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
