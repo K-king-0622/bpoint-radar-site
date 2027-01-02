@@ -65,7 +65,7 @@ function sinceCell(x){
  return `<td class="sincecol ${color(pct)}" title="${esc(comparisonText(x))}">${pct===null?'—':signed(pct)}</td>`
 }
 function exitChange(x){
- const sale=x.skdjExit
+ const sale=x.skdjDeathExit
  if(!x.confirmed||sale?.status!=='sold'||!(sale.day>data.day&&sale.day<=data.asOfDay)||
     (data.asOfLive&&sale.day===data.asOfDay)||!Number.isFinite(sale.price)||sale.price<=0||
     !Number.isFinite(x.price)||x.price<=0)return null
@@ -74,22 +74,22 @@ function exitChange(x){
 function exitStatus(x){
  if(!x.confirmed)return '待收盘'
  if(exitChange(x)!==null)return '已触发'
- return x.skdjExit?.status==='waiting'?'未触发':'数据不足'
+ return x.skdjDeathExit?.status==='waiting'?'未触发':'数据不足'
 }
 function exitCell(x){
- const sale=x.skdjExit,pct=exitChange(x)
+ const sale=x.skdjDeathExit,pct=exitChange(x)
  if(pct===null)return `<td class="exitcol flat">${exitStatus(x)}</td>`
- const label=`${data.day} 收盘买入 ${fmt(x.price)} → ${sale.day} 日线 SKDJ 金叉收盘卖出 ${fmt(sale.price)}`
+ const label=`${data.day} 收盘买入 ${fmt(x.price)} → ${sale.day} 日线 SKDJ 死叉收盘卖出 ${fmt(sale.price)}`
  return `<td class="exitcol" title="${esc(label)}"><strong class="${color(pct)}">${signed(pct)}</strong><span>${shortDate(sale.day)}</span></td>`
 }
 function exitDetail(x){
- const sale=x.skdjExit,pct=exitChange(x)
+ const sale=x.skdjDeathExit,pct=exitChange(x)
  if(pct===null){
-  const note=!x.confirmed?'等待 B 点收盘确认':sale?.status==='waiting'?'尚未触发收盘金叉':'日线数据不足，无法确认首次金叉'
-  return `<div class="exitnote">日线 SKDJ 金叉卖出 · ${note}</div>`
+  const note=!x.confirmed?'等待 B 点收盘确认':sale?.status==='waiting'?'尚未触发收盘死叉':'日线数据不足，无法确认首次死叉'
+  return `<div class="exitnote">日线 SKDJ 死叉卖出 · ${note}</div>`
  }
  return `<div class="sinceinfo exitinfo">
-   <span>日线 SKDJ 金叉卖出 · ${shortDate(sale.day)} 收盘 ${fmt(sale.price)}</span>
+   <span>日线 SKDJ 死叉卖出 · ${shortDate(sale.day)} 收盘 ${fmt(sale.price)}</span>
    <strong class="${color(pct)}">${signed(pct)}</strong>
    <small>${sale.day}　${kdText(sale)} · 按入选日收盘价 ${fmt(x.price)} 买入</small>
   </div>`
@@ -196,7 +196,7 @@ function redraw(keep=false){
  const term=$('q').value.trim().replace(/\s/g,'').toLowerCase()
  filtered=screened().filter(x=>(mode==='all'||(mode==='sh')===(x.code[0]==='6'))&&(!favOnly||stars.has(x.code))&&
    (x.name+x.code).replace(/\s/g,'').toLowerCase().includes(term))
- const sortValue=x=>sort==='skdjExit'?exitChange(x):sort==='since'?sinceChange(x):sort==='lastBreak'?lastBreak(x):x[sort]
+ const sortValue=x=>sort==='skdjDeathExit'?exitChange(x):sort==='since'?sinceChange(x):sort==='lastBreak'?lastBreak(x):x[sort]
  filtered.sort((a,b)=>{
   const av=sortValue(a), bv=sortValue(b)
   if(av==null||bv==null)return Number(av==null)-Number(bv==null)||a.code.localeCompare(b.code)
@@ -410,12 +410,12 @@ async function copy(text){
 function download(){
  const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数','日线SKDJ_K','日线SKDJ_D','日线K大于D',
   '截至日期','截至状态','截至时间','截至价格','入选后涨跌幅%',
-  '日线SKDJ金叉卖出状态','金叉卖出日期','金叉卖出收盘价','金叉卖出涨跌幅%','卖出日SKDJ_K','卖出日SKDJ_D']
+  '日线SKDJ死叉卖出状态','死叉卖出日期','死叉卖出收盘价','死叉卖出涨跌幅%','卖出日SKDJ_K','卖出日SKDJ_D']
  const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"'
  const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow,x.skdjK,x.skdjD,hasKD(x)?(x.skdjK>x.skdjD?'是':'否'):'',
   x.confirmed?data.asOfDay:'',x.confirmed&&data.asOfDay?asOfKind():'',x.confirmed?data.asOfClock:'',
-  x.asOfPrice,sinceChange(x)?.toFixed(2),exitStatus(x),x.skdjExit?.day,x.skdjExit?.price,
-  exitChange(x)?.toFixed(2),x.skdjExit?.skdjK,x.skdjExit?.skdjD])
+  x.asOfPrice,sinceChange(x)?.toFixed(2),exitStatus(x),x.skdjDeathExit?.day,x.skdjDeathExit?.price,
+  exitChange(x)?.toFixed(2),x.skdjDeathExit?.skdjK,x.skdjDeathExit?.skdjD])
  const text=[keys,...entries].map(row=>row.map(cell).join(',')).join('\r\n')
  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a');a.download='主板B点_'+data.day+(data.confirmed?'_收盘':'_盘中')+'.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
