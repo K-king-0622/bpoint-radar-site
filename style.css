@@ -148,17 +148,25 @@ dialog p{font-size:13px;color:var(--muted);margin-top:12px}pre{font:12px/1.6 Men
 @media(max-width:395px){.scroll .kdcol{font-size:10px}.scroll td,.scroll th{padding-left:2px;padding-right:2px}}
 
 /* Keep the comparison next to the original signal values. */
-.sincecol{font-weight:600}
-.scroll th.sincecol{height:47px;line-height:1.35}
-#sinceDate{display:block;font-weight:400;font-size:11px;color:#637581}
+.sincecol,.exitcol strong{font-weight:600}
+.sincecol button{gap:0}
+th button.sorted::after{content:attr(data-direction)}
+.sincecol button.sorted::after{margin-left:2px}
+.compactval{display:none}
+.scroll th.sincecol,.scroll th.exitcol{height:47px;line-height:1.35}
+#sinceDate,.exitcol span{display:block;font-weight:400;font-size:11px;color:#637581}
+.exitcol strong{display:block}
+.exitcol.flat{font-size:12px;font-weight:400}
+.exitinfo small{flex-basis:100%;font-size:11px;color:#61737f}
+.exitnote{color:#61737f;font-size:12px;margin-bottom:8px}
 .sinceinfo{display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap;margin:0 0 9px;padding:7px 10px;font-size:12px;color:#53646e;background:#f6f8f9;border-radius:7px}
 .sinceinfo strong{font-size:14px;font-weight:650}
 .legend{flex-wrap:wrap;row-gap:5px}
 .list{container-type:inline-size}
-@container (max-width:890px){.optional2{display:none}}
-@container (max-width:810px){.trend{display:none}}
-@container (max-width:697px){.optional{display:none}.scroll .sincecol{padding-right:10px}}
-@container (max-width:620px){
+@container (max-width:952px){.optional2{display:none}}
+@container (max-width:884px){.trend{display:none}}
+@container (max-width:764px){.optional{display:none}.scroll .exitcol{padding-right:10px}}
+@container (max-width:690px){
  .scroll td,.scroll th{padding-left:5px;padding-right:5px}
  .scroll td,.scroll .stock{font-size:13px}
  .scroll td:first-child,.scroll th:first-child{width:28px;padding-left:4px}
@@ -166,12 +174,21 @@ dialog p{font-size:13px;color:var(--muted);margin-top:12px}pre{font:12px/1.6 Men
  .scroll .kdcol,.scroll th button{font-size:11px}
  .scroll .ticker{letter-spacing:0}
 }
-@container (max-width:550px){
+@container (max-width:608px){
  .scroll td,.scroll th{padding-left:3px;padding-right:3px}
  .scroll td,.scroll .stock{font-size:12px}
  .scroll th button{font-size:11px}
- .scroll .sincecol{padding-right:7px}
- .scroll .ticker,#sinceDate{font-size:10px}
+ .scroll .exitcol{padding-right:7px}
+ .scroll .ticker,#sinceDate,.exitcol span{font-size:10px}
+}
+@container (max-width:538px){
+ .scroll td,.scroll th{padding-left:2px;padding-right:2px}
+ .scroll td:first-child,.scroll th:first-child{width:23px;padding-left:2px}
+ .scroll .star{width:20px}
+ .scroll .kdcol{font-size:10px}
+ .scroll .exitcol{padding-right:6px}
+ .scroll .exitcol.flat{font-size:11px}
+ .scroll th button.sorted{font-size:10px}
 }
 @container (max-width:494px){
  .scroll .breakcol{display:none}
@@ -180,9 +197,24 @@ dialog p{font-size:13px;color:var(--muted);margin-top:12px}pre{font:12px/1.6 Men
  .scroll .kdcol{padding-right:3px;font-size:10px}
  .scroll td:first-child,.scroll th:first-child{width:24px;padding-left:2px}
 }
-@container (max-width:436px){
- .scroll th.sincecol button{white-space:normal;max-width:55px;line-height:1.2;text-align:right}
- .scroll .sincecol{padding-right:5px}
+@container (max-width:466px){
+ .scroll th.sincecol button span{display:none}
+ .scroll .sincecol{padding-right:3px}
  .scroll td{font-size:11px}
  .scroll td:nth-child(2) .breaksmall{font-size:9px}
+}
+@container (max-width:446px){
+ .scroll th:nth-child(4),.scroll td:nth-child(4),.scroll th:nth-child(6),.scroll td:nth-child(6){display:none}
+ .scroll .compactval{display:block;margin:1px 0 0 auto;color:#62727d}
+ .scroll th .compactval.sorted{color:var(--ink)}
+ .scroll .compactval.sorted:after{margin-left:2px}
+ .scroll th button{gap:2px}
+ .scroll .exitcol{padding-right:5px}
+ .scroll .sincecol button{gap:0}
+}
+@container (max-width:350px){
+ .scroll .breaksmall span{display:none}
+ .scroll td,.scroll th{padding-left:1px;padding-right:1px}
+ .scroll th button{font-size:10px}
+ .scroll .kdcol{font-size:9px}
 }

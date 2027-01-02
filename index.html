@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>B 点雷达 · 主板收盘选股</title>
-<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css?v=5036b1a7370f"><script src="./app.js?v=cd00231e53b1" defer></script>
+<link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./style.css?v=d6c6eff38f34"><script src="./app.js?v=0ef31656518f" defer></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -50,13 +50,14 @@
    <div class="scroll"><table>
     <thead><tr><th class="starcol"><span class="sr">关注</span></th>
     <th><button data-key="code">股票</button></th>
-    <th><button data-key="price" id="pHead">收盘价</button></th>
+    <th><button data-key="price" id="pHead">收盘价</button><button class="compactval" data-key="change">涨跌幅</button></th>
     <th><button data-key="change" title="B 点当日相对昨收的涨跌幅">涨跌幅</button></th>
-    <th><button data-key="cap">总市值</button></th>
+    <th><button data-key="cap">总市值</button><button class="compactval" data-key="wrma">WRMA</button></th>
     <th><button data-key="wrma">WRMA</button></th>
     <th class="kdcol" title="日线 SKDJ（9，3），上行为 K，下行为 D">日 SKDJ</th>
     <th class="breakcol"><button data-key="lastBreak" title="近 10 个交易日内最后一次破点">最近破点</button></th>
-    <th class="sincecol"><button data-key="since" title="从 B 点当日收盘价到最新价格的累计涨跌幅">入选后涨跌幅</button><span id="sinceDate"></span></th>
+    <th class="sincecol"><button data-key="since" aria-label="入选后涨跌幅" title="从 B 点当日收盘价到最新价格的累计涨跌幅">入选后<span>涨跌幅</span></button><span id="sinceDate"></span></th>
+    <th class="exitcol"><button data-key="skdjExit" title="按入选后首次日线 SKDJ 金叉的收盘涨跌幅排序">金叉卖出</button><span>日 SKDJ</span></th>
     <th class="optional"><button data-key="amount">成交额</button></th>
     <th class="optional2"><button data-key="bp">BOLLB</button></th>
     <th class="trend">近 20 日</th></tr></thead><tbody id="rows"></tbody>
@@ -79,6 +80,7 @@
 <p>「日线 SKDJ K &gt; D」取 B 点当天的日线 SKDJ（9，3）。9 日 RSV 连续两次取 3 日 EMA 得到 K，D 为 K 的 3 日简单均值。只要当天 K 严格大于 D 即符合，前一天也可以是 K &gt; D。</p>
 <p>比较使用显示前的数值。缺失数据用「—」表示，开启相应条件时排除。复制上方公式仅包含原始 B 点条件。</p>
 <p>入选后涨跌幅 =（最新价 ÷ B 点当日收盘价 − 1）× 100%。盘中采用标注的试算价，收盘后采用收盘价。不含入选当天的涨跌、费用和分红送转调整。图中 B 标记后的走势与这列涨跌幅仅供回看，不参与筛选。</p>
+<p>「金叉卖出」以 B 点当天收盘价买入，从下一个交易日起，找到首次前一日 K ≤ D、当日 K &gt; D 的日线 SKDJ（9，3）金叉。按金叉日收盘价模拟卖出，显示累计涨跌幅和日期。只认收盘确认的金叉，未触发时不计收益。未计费用、分红送转和成交限制。</p>
 <p>盘中用最新价试算，信号可能消失。15:00 后仅接收带收盘时间戳的报价。非交易日显示最近交易日，断网时保留上次成功结果。</p>
 <p>按 20 日样本标准差计算。历史使用前复权日线，必要时拼接本地复权日线和近期收盘价。数据源、复权和小数精度可能导致结果与交易软件略有差异。日期菜单只列出已保存的收盘记录。</p>
 <p id="snapshotNote" hidden>网页版展示已同步的行情快照。刷新只检查是否有新快照，数据可能滞后。关注列表和筛选偏好保存在当前浏览器中。</p>

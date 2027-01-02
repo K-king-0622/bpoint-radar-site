@@ -64,6 +64,36 @@ function sinceCell(x){
  const pct=sinceChange(x)
  return `<td class="sincecol ${color(pct)}" title="${esc(comparisonText(x))}">${pct===null?'—':signed(pct)}</td>`
 }
+function exitChange(x){
+ const sale=x.skdjExit
+ if(!x.confirmed||sale?.status!=='sold'||!(sale.day>data.day&&sale.day<=data.asOfDay)||
+    (data.asOfLive&&sale.day===data.asOfDay)||!Number.isFinite(sale.price)||sale.price<=0||
+    !Number.isFinite(x.price)||x.price<=0)return null
+ return (sale.price/x.price-1)*100
+}
+function exitStatus(x){
+ if(!x.confirmed)return '待收盘'
+ if(exitChange(x)!==null)return '已触发'
+ return x.skdjExit?.status==='waiting'?'未触发':'数据不足'
+}
+function exitCell(x){
+ const sale=x.skdjExit,pct=exitChange(x)
+ if(pct===null)return `<td class="exitcol flat">${exitStatus(x)}</td>`
+ const label=`${data.day} 收盘买入 ${fmt(x.price)} → ${sale.day} 日线 SKDJ 金叉收盘卖出 ${fmt(sale.price)}`
+ return `<td class="exitcol" title="${esc(label)}"><strong class="${color(pct)}">${signed(pct)}</strong><span>${shortDate(sale.day)}</span></td>`
+}
+function exitDetail(x){
+ const sale=x.skdjExit,pct=exitChange(x)
+ if(pct===null){
+  const note=!x.confirmed?'等待 B 点收盘确认':sale?.status==='waiting'?'尚未触发收盘金叉':'日线数据不足，无法确认首次金叉'
+  return `<div class="exitnote">日线 SKDJ 金叉卖出 · ${note}</div>`
+ }
+ return `<div class="sinceinfo exitinfo">
+   <span>日线 SKDJ 金叉卖出 · ${shortDate(sale.day)} 收盘 ${fmt(sale.price)}</span>
+   <strong class="${color(pct)}">${signed(pct)}</strong>
+   <small>${sale.day}　${kdText(sale)} · 按入选日收盘价 ${fmt(x.price)} 买入</small>
+  </div>`
+}
 const lastBreak=x=>x.breakDates?.at(-1)
 const breakText=x=>lastBreak(x)?shortDate(lastBreak(x)):x.breakWindow===10?'无':'—'
 function breakDetails(x){
@@ -166,7 +196,7 @@ function redraw(keep=false){
  const term=$('q').value.trim().replace(/\s/g,'').toLowerCase()
  filtered=screened().filter(x=>(mode==='all'||(mode==='sh')===(x.code[0]==='6'))&&(!favOnly||stars.has(x.code))&&
    (x.name+x.code).replace(/\s/g,'').toLowerCase().includes(term))
- const sortValue=x=>sort==='since'?sinceChange(x):sort==='lastBreak'?lastBreak(x):x[sort]
+ const sortValue=x=>sort==='skdjExit'?exitChange(x):sort==='since'?sinceChange(x):sort==='lastBreak'?lastBreak(x):x[sort]
  filtered.sort((a,b)=>{
   const av=sortValue(a), bv=sortValue(b)
   if(av==null||bv==null)return Number(av==null)-Number(bv==null)||a.code.localeCompare(b.code)
@@ -179,12 +209,12 @@ function redraw(keep=false){
  if(!visible.some(x=>x.code===active))active=visible[0]?.code??null
  $('rows').innerHTML=visible.map(x=>`<tr data-code="${x.code}" class="${x.code===active?'selected':''}">
  <td>${favButton(x)}</td><td><button class="stock">${esc(x.name)}</button><div class="ticker">${x.code[0]==='6'?'沪':'深'} ${x.code}</div>
- <div class="breaksmall">最近破点 ${breakText(x)}</div></td>
- <td>${fmt(x.price)}</td><td class="${color(x.change)}">${signed(x.change)}</td>
- <td title="${esc(x.capSource||"无总市值数据")}">${capText(x.cap)}</td><td>${wrmaText(x.wrma)}</td>
+ <div class="breaksmall"><span>最近</span>破<span>点</span> ${breakText(x)}</div></td>
+ <td>${fmt(x.price)}<span class="compactval ${color(x.change)}">${signed(x.change)}</span></td><td class="${color(x.change)}">${signed(x.change)}</td>
+ <td title="${esc(x.capSource||"无总市值数据")}">${capText(x.cap)}<span class="compactval">${wrmaText(x.wrma)}</span></td><td>${wrmaText(x.wrma)}</td>
  <td class="kdcol" title="日线 SKDJ · ${kdText(x)}">${kdText(x,true)}</td>
  <td class="breakcol" title="${esc(breakDetails(x))}">${breakText(x)}</td>
- ${sinceCell(x)}
+ ${sinceCell(x)}${exitCell(x)}
  <td class="optional">${compact(x.amount)}</td><td class="optional2">${fixed(x.bp)}</td><td class="trend">${spark(x.prices)}</td></tr>`).join('')
  $('count').textContent=n+' 只';$('range').textContent=n?`${page*size+1}–${page*size+visible.length} / ${n} 只`:'0 只'
  $('page').textContent=`${pages?page+1:0} / ${pages}`
@@ -193,8 +223,11 @@ function redraw(keep=false){
  $('empty').textContent=favOnly?'当前结果中没有已关注的股票。':term||mode!=='all'?'未找到匹配股票，试试其他名称或市场。':data.rows.length?'没有同时满足所选条件的 B 点股票，可取消部分勾选。':'本次扫描没有触发 B 点的股票。'
  $$('th button').forEach(b=>{
   b.classList.toggle('sorted',sort===b.dataset.key)
-  b.parentNode.setAttribute('aria-sort',sort===b.dataset.key?(dir===1?'ascending':'descending'):'none')
-  b.textContent=b.textContent.replace(/ [↓↑]$/,'')+(sort===b.dataset.key?(dir===1?' ↑':' ↓'):'')
+  b.dataset.direction=sort===b.dataset.key?(dir===1?'↑':'↓'):''
+ })
+ $$('th').forEach(th=>{
+  const selected=th.querySelector('.sorted')
+  th.setAttribute('aria-sort',selected&&selected.getClientRects().length?(dir===1?'ascending':'descending'):'none')
  })
  detail()
 }
@@ -214,8 +247,9 @@ function detail(){
  ${x.confirmed&&data.asOfDay>data.day?`<div class="sinceinfo" title="${esc(comparisonText(x))}">
    <span>${shortDate(data.day)} 收盘 ${fmt(x.price)} → ${shortDate(data.asOfDay)} ${asOfKind()} ${pct===null?'—':fmt(x.asOfPrice)}</span>
    <strong class="${color(pct)}">${pct===null?'暂无报价':signed(pct)}</strong></div>`:''}
+ ${exitDetail(x)}
  <div class="facts"><div>总市值<strong>${capText(x.cap)}</strong></div><div>B 点 WRMA<strong>${wrmaText(x.wrma)}</strong></div></div>
- <div class="kdinfo">日线 SKDJ <strong>${kdText(x)}</strong></div>
+ <div class="kdinfo">B 点日线 SKDJ <strong>${kdText(x)}</strong></div>
  <div class="breakinfo">${esc(breakDetails(x))}</div>
  <div class="factnote">${x.isST?"主板 ST":"主板非 ST"} · 总市值${x.capSource==="已披露总股本估算"?"按已披露总股本估算":x.capSource?"来自"+esc(x.capSource):"暂无数据"}</div>
  <div class="split"></div>
@@ -375,11 +409,13 @@ async function copy(text){
 }
 function download(){
  const keys=['日期','状态','代码','名称','价格','涨跌幅%','是否ST','总市值亿元','B点WRMA','成交额亿元','BOLLB','WIDTH','MACD柱','前日BOLLB','前日WIDTH','前日MACD柱','数据源','报价时间','总市值来源','近10日破点次数','最近破点日期','近10日全部破点日期','可计算日数','日线SKDJ_K','日线SKDJ_D','日线K大于D',
-  '截至日期','截至状态','截至时间','截至价格','入选后涨跌幅%']
+  '截至日期','截至状态','截至时间','截至价格','入选后涨跌幅%',
+  '日线SKDJ金叉卖出状态','金叉卖出日期','金叉卖出收盘价','金叉卖出涨跌幅%','卖出日SKDJ_K','卖出日SKDJ_D']
  const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"'
  const entries=filtered.map(x=>[data.day,x.confirmed?'收盘':'盘中',"'"+x.code,(/^[=+\-@]/.test(x.name)?"'":'')+x.name,x.price,x.change,x.isST?'是':'否',x.cap,x.wrma,x.amount,x.bp,x.width,x.md,x.oldBP,x.oldW,x.oldMD,x.source,x.time,x.capSource,x.breakDates?.length,lastBreak(x),x.breakDates?.join('、'),x.breakWindow,x.skdjK,x.skdjD,hasKD(x)?(x.skdjK>x.skdjD?'是':'否'):'',
   x.confirmed?data.asOfDay:'',x.confirmed&&data.asOfDay?asOfKind():'',x.confirmed?data.asOfClock:'',
-  x.asOfPrice,sinceChange(x)?.toFixed(2)])
+  x.asOfPrice,sinceChange(x)?.toFixed(2),exitStatus(x),x.skdjExit?.day,x.skdjExit?.price,
+  exitChange(x)?.toFixed(2),x.skdjExit?.skdjK,x.skdjExit?.skdjD])
  const text=[keys,...entries].map(row=>row.map(cell).join(',')).join('\r\n')
  const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}))
  const a=document.createElement('a');a.download='主板B点_'+data.day+(data.confirmed?'_收盘':'_盘中')+'.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
